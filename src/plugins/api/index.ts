@@ -62,6 +62,7 @@ import {
   type TaskSchedule,
   type LetterIndexEntry,
   type MusicVideo,
+  type VideoType,
   type MusicVideoPlaybackInfo,
   type Track,
   type SortOptionInfo,
@@ -1696,6 +1697,7 @@ export class MusicAssistantApi {
     sort_direction?: SortDirection,
     provider?: string | string[],
     random_seed?: number,
+    video_type?: VideoType,
   ): Promise<MusicVideo[]> {
     return this.sendCommand("music/music_videos/library_items", {
       favorite,
@@ -1705,6 +1707,7 @@ export class MusicAssistantApi {
       sort_field,
       sort_direction,
       provider,
+      video_type,
       ...(random_seed === undefined ? {} : { random_seed }),
     });
   }

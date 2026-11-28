@@ -1350,7 +1350,17 @@ export interface VideoMetadata {
   web_playable: boolean;
 }
 
+// fork: what a video of an artist shows
+export enum VideoType {
+  MUSIC_VIDEO = "music_video",
+  CONCERT = "concert",
+  DOCUMENTARY = "documentary",
+  INTERVIEW = "interview",
+}
+
 export interface MusicVideo extends MediaItem {
+  // a clip when absent (an older server)
+  video_type?: VideoType;
   duration: number;
   artists: Array<ItemMapping | Artist>;
   album?: ItemMapping | Album | null;

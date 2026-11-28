@@ -56,6 +56,9 @@ const MUSIC_ROWS: ArtistRowId[] = [
   "discography_second",
   "similar_artists",
   "music_videos",
+  "concerts",
+  "documentaries",
+  "interviews",
 ];
 
 function setPreferences(preferences: Record<string, unknown>) {
@@ -225,6 +228,9 @@ describe("artistRows", () => {
         "discography_second",
         "similar_artists",
         "music_videos",
+        "concerts",
+        "documentaries",
+        "interviews",
         "bio",
         "top_tracks",
       ]);
@@ -289,6 +295,9 @@ describe("artistRows", () => {
         "discography_second",
         "similar_artists",
         "music_videos",
+        "concerts",
+        "documentaries",
+        "interviews",
       ];
       await artistRows.setOrder(reordered, MUSIC_ROWS);
       expect(mockSetUserPreference).toHaveBeenLastCalledWith(

@@ -17,12 +17,17 @@
     :restore-state="true"
     :total="total"
     :show-provider-filter="true"
+    :tool-bar-tabs="typeTabs"
   />
 </template>
 
 <script setup lang="ts">
-// fork: the music videos of the library
-import ItemsListing, { LoadDataParams } from "@/components/ItemsListing.vue";
+// fork: the videos of the library, with a tab for each type
+import ItemsListing, {
+  LoadDataParams,
+  ToolBarTab,
+} from "@/components/ItemsListing.vue";
+import { VIDEO_TYPES } from "@/helpers/music_video";
 import { onLibrarySyncCompleted } from "@/composables/useLibrarySync";
 import { useListingTotal } from "@/composables/useListingTotal";
 import api from "@/plugins/api";
@@ -31,9 +36,11 @@ import {
   EventType,
   ListingType,
   MediaType,
+  type VideoType,
 } from "@/plugins/api/interfaces";
+import { $t } from "@/plugins/i18n";
 import { Clapperboard } from "@lucide/vue";
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 defineOptions({
   name: "MusicVideos",
@@ -59,9 +66,12 @@ onMounted(() => {
   onBeforeUnmount(unsubSync);
 });
 
-const loadItems = async function (params: LoadDataParams) {
+const loadItems = async function (
+  params: LoadDataParams,
+  videoType?: VideoType,
+) {
   updateAvailable.value = false;
-  if (!params.offset) setTotals(params);
+  if (!params.offset) setTotals(params, videoType);
   return await api.getLibraryMusicVideos(
     params.favoritesOnly || undefined,
     params.search,
@@ -71,12 +81,30 @@ const loadItems = async function (params: LoadDataParams) {
     params.sortDirection,
     params.provider && params.provider.length > 0 ? params.provider : undefined,
     params.randomSeed,
+    videoType,
   );
 };
 
-const setTotals = async function (params: LoadDataParams) {
-  // a provider filter has no count endpoint: the results give the total
-  if (params.provider && params.provider.length > 0) {
+// All, then one tab per type
+const typeTabs = computed<ToolBarTab[]>(() => [
+  {
+    id: "all",
+    label: $t("video_types.all"),
+    loadPagedData: (params) => loadItems(params),
+  },
+  ...VIDEO_TYPES.map((videoType) => ({
+    id: videoType,
+    label: $t(`video_types.${videoType}`),
+    loadPagedData: (params: LoadDataParams) => loadItems(params, videoType),
+  })),
+]);
+
+const setTotals = async function (
+  params: LoadDataParams,
+  videoType?: VideoType,
+) {
+  // a provider or type filter has no count endpoint: the results give the total
+  if (videoType || (params.provider && params.provider.length > 0)) {
     setTotal(undefined);
     return;
   }

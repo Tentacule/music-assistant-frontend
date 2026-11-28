@@ -3104,8 +3104,21 @@
     "edit_rows_subtitle_audiobook": "Applies to every audiobook page",
     "edit_rows_subtitle_radio": "Applies to every radio page",
     "edit_rows_subtitle_music_video": "Applies to every music video page",
-    "music_videos": "Music videos",
-    "music_videos_of_artist": "More music videos of the artist",
+    "music_videos": "Videos",
+    "music_videos_of_artist": "More videos of the artist",
+    "video_type": {
+        "music_video": "Music video",
+        "concert": "Concert",
+        "documentary": "Documentary",
+        "interview": "Interview"
+    },
+    "video_types": {
+        "all": "All",
+        "music_video": "Music videos",
+        "concert": "Concerts",
+        "documentary": "Documentaries",
+        "interview": "Interviews"
+    },
     "music_video_player": "Music video",
     "music_video_fullscreen_hint": "Double-click or press F for full screen, Escape to leave it",
     "music_video_preview": "Preview",

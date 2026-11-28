@@ -57,7 +57,8 @@ import DetailHeroProviders from "@/components/details/DetailHeroProviders.vue";
 import DetailHeroSourceBadge from "@/components/details/DetailHeroSourceBadge.vue";
 import { heroBackdrop, type HeroBackdrop } from "@/helpers/hero_backdrop";
 import { formatDuration } from "@/helpers/utils";
-import type { MusicVideo } from "@/plugins/api/interfaces";
+import { videoTypeOf } from "@/helpers/music_video";
+import { VideoType, type MusicVideo } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { Music, Music2 } from "@lucide/vue";
 import { computed } from "vue";
@@ -83,7 +84,10 @@ const trackFacts = computed(() => {
   const video = props.item;
   if (!video) return [];
   const parts: string[] = [];
-  if (!video.track) parts.push($t("music_video_no_track"));
+  const type = videoTypeOf(video);
+  if (type !== VideoType.MUSIC_VIDEO) parts.push($t(`video_type.${type}`));
+  // only a music video is the recording of a track
+  else if (!video.track) parts.push($t("music_video_no_track"));
   if (video.duration) parts.push(formatDuration(video.duration));
   return parts;
 });

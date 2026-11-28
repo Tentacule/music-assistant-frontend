@@ -22,7 +22,11 @@ export type ArtistRowId =
   | "discography"
   | "discography_second"
   | "similar_artists"
-  | "music_videos" // fork
+  // fork: the videos of the artist, one row per type
+  | "music_videos"
+  | "concerts"
+  | "documentaries"
+  | "interviews"
   | "audiobooks"
   | "audiobooks_all" // authors / narrators only
   | "provider_mappings"
@@ -75,7 +79,18 @@ export const ARTIST_ROWS: readonly ArtistRowDefinition[] = [
     supportsSource: true,
   },
   // fork: the music videos of the artist, in the library and on its providers
-  { id: "music_videos", labelKey: "music_videos", audience: "music" },
+  {
+    id: "music_videos",
+    labelKey: "video_types.music_video",
+    audience: "music",
+  },
+  { id: "concerts", labelKey: "video_types.concert", audience: "music" },
+  {
+    id: "documentaries",
+    labelKey: "video_types.documentary",
+    audience: "music",
+  },
+  { id: "interviews", labelKey: "video_types.interview", audience: "music" },
   { id: "audiobooks", labelKey: "audiobooks", audience: "audiobook" },
   {
     id: "audiobooks_all",

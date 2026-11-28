@@ -115,9 +115,9 @@
           "
         />
 
-        <!-- fork: the music videos of the artist -->
+        <!-- fork: the videos of the artist, one row per type -->
         <ItemsListing
-          v-else-if="rowId === 'music_videos' && !loading"
+          v-else-if="videoRowTypes[rowId] && !loading"
           itemtype="artistmusicvideos"
           :parent-item="itemDetails"
           :show-provider="true"
@@ -125,8 +125,8 @@
           :show-track-number="false"
           :show-count="false"
           detail-row
-          :load-paged-data="loadArtistMusicVideos"
-          :title="$t('music_videos')"
+          :load-paged-data="artistVideoLoader(videoRowTypes[rowId])"
+          :title="$t(`video_types.${videoRowTypes[rowId]}`)"
           :hide-on-empty="true"
         />
 
@@ -252,6 +252,7 @@ import { useArtistRowData } from "@/composables/useArtistRowData";
 import { useDiscographyRows } from "@/composables/useDiscographyRows";
 import { useDetailItemUpdates } from "@/composables/useDetailItemUpdates";
 import { useHistoryScrollRestore } from "@/composables/useHistoryScrollRestore";
+import { videosOfType } from "@/helpers/music_video";
 import { api } from "@/plugins/api";
 import {
   ArtistType,
@@ -260,6 +261,8 @@ import {
   ProviderFeature,
   Scope,
   type Artist,
+  type MusicVideo,
+  VideoType,
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { isPhoneSizedScreen } from "@/plugins/breakpoint";
@@ -486,11 +489,30 @@ useDetailItemUpdates(itemDetails, {
 });
 
 // fork: the artist's music videos, capped by the server: one page
-const loadArtistMusicVideos = async function (params: LoadDataParams) {
-  const artist = itemDetails.value;
-  if (!artist || params.offset) return [];
-  return await api.getArtistMusicVideos(artist.item_id, artist.provider);
+// fork: the rows of the videos of each type, loaded once for all of them
+const videoRowTypes: Partial<Record<string, VideoType>> = {
+  music_videos: VideoType.MUSIC_VIDEO,
+  concerts: VideoType.CONCERT,
+  documentaries: VideoType.DOCUMENTARY,
+  interviews: VideoType.INTERVIEW,
 };
+let artistVideos: { uri: string; videos: Promise<MusicVideo[]> } | undefined;
+const loadArtistVideos = function (artist: Artist): Promise<MusicVideo[]> {
+  if (artistVideos?.uri !== artist.uri) {
+    artistVideos = {
+      uri: artist.uri,
+      videos: api.getArtistMusicVideos(artist.item_id, artist.provider),
+    };
+  }
+  return artistVideos.videos;
+};
+// the videos of the artist are capped by the server: one page
+const artistVideoLoader =
+  (type: VideoType | undefined) => async (params: LoadDataParams) => {
+    const artist = itemDetails.value;
+    if (!artist || !type || params.offset) return [];
+    return videosOfType(await loadArtistVideos(artist), type);
+  };
 
 const loadArtistAudiobooks = async function (params: LoadDataParams) {
   const artist = itemDetails.value;
