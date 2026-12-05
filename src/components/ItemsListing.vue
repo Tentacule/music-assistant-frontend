@@ -9,33 +9,41 @@
     }"
   >
     <!-- eslint-disable vue/no-template-shadow -->
-    <!-- inset so the title lines up with the row artwork and the menu with the rows' menu -->
     <Toolbar
-      class="ps-[5px] pe-[7px]"
       :icon="icon"
       :icon-action="iconAction"
       :title="title"
       :subtitle="subtitle"
       :count="params.search ? pagedItems.length : (total ?? pagedItems.length)"
       color="transparent"
+      class="[&_.v-toolbar-title]:@container [&_.v-toolbar\_\_append]:min-w-0"
       :menu-items="menuItems"
       :enforce-overflow-menu="true"
       :menu-active="hasActiveFilters && !libraryToolbar"
       @title-clicked="toggleExpand"
     >
       <template #title>
-        <!-- the detail pages' section title -->
-        <span
-          v-if="detailRow"
-          class="ms-0.5 text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
-          >{{ title }}</span
-        >
-        <slot v-else name="title">{{ title }}</slot>
-        <span
-          v-if="libraryToolbar && showCount && listingCount !== undefined"
-          class="ms-2 text-base font-normal text-muted-foreground"
-        >
-          {{ listingCount }}
+        <!-- the name gives way first, so the count stays readable; a title
+             squeezed too narrow to read hides instead of showing a clipped letter -->
+        <span class="flex min-w-0 items-baseline @max-[3rem]:invisible">
+          <!-- the detail pages' section title -->
+          <span
+            v-if="detailRow"
+            class="ms-0.5 min-w-0 truncate text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
+            >{{ title }}</span
+          >
+          <!-- a custom title truncates its own text, so trailing icons stay -->
+          <span v-else class="flex min-w-0 items-center">
+            <slot name="title">
+              <span class="min-w-0 truncate">{{ title }}</span>
+            </slot>
+          </span>
+          <span
+            v-if="libraryToolbar && showCount && listingCount !== undefined"
+            class="ms-2 shrink-0 text-base font-normal text-muted-foreground"
+          >
+            {{ listingCount }}
+          </span>
         </span>
       </template>
 
@@ -172,11 +180,12 @@
         class="items-start"
         @update:model-value="(v) => onTabChange(v as string)"
       >
-        <TabsList variant="line">
+        <TabsList>
           <TabsTrigger
             v-for="tab in props.toolBarTabs"
             :key="tab.id"
             :value="tab.id"
+            class="data-[state=inactive]:border-transparent data-[state=inactive]:bg-transparent data-[state=inactive]:shadow-none"
           >
             {{ tab.label }}
           </TabsTrigger>
@@ -278,7 +287,6 @@
         :onLoad="loadNextPage"
         :mode="infiniteScroll ? 'intersect' : 'manual'"
         :margin="INFINITE_SCROLL_MARGIN"
-        :load-more-text="$t('load_more_items')"
         :empty-text="''"
         :class="{ 'select-none': shiftSelecting }"
         style="overflow: hidden"
@@ -298,6 +306,11 @@
               {{ $t("settings.retry") }}
             </Button>
           </div>
+        </template>
+        <template #load-more="{ props: loadMoreProps }">
+          <Button variant="outline" size="sm" @click="loadMoreProps.onClick">
+            {{ $t("load_more_items") }}
+          </Button>
         </template>
         <!-- panel view -->
         <v-row v-if="viewMode == 'panel'" ref="panelRow">
@@ -352,11 +365,9 @@
           >
             <template #default="{ item, index }">
               <div v-if="'isDiscHeader' in item" class="disc-header">
-                {{
-                  item.subtitle
-                    ? `${item.disc} - ${item.subtitle}`
-                    : $t("disc", { number: item.disc })
-                }}
+                <span class="min-w-0 truncate" :title="item.label">
+                  {{ item.label }}
+                </span>
               </div>
               <TrackTableRow
                 v-else-if="showTrackTable"
@@ -465,6 +476,7 @@
 
       <ListingSelectionBar
         :open="selectedItems.length > 1"
+        :area="sectionEl"
         :count="selectedItems.length"
         :all-selected="allSelected"
         @clear="clearSelection"
@@ -904,8 +916,9 @@ const {
   enabledColumns: enabledTrackColumns,
   visibleColumns: trackColumns,
   setEnabledColumns: setEnabledTrackColumns,
-} = useTrackTableColumns(() =>
-  props.trackTable ? listContainer.value : undefined,
+} = useTrackTableColumns(
+  () => (props.trackTable ? listContainer.value : undefined),
+  () => pagedItems.value,
 );
 const gridSize = ref(GRID_SIZE_DEFAULT);
 const showGridActions = ref(true);
@@ -966,14 +979,11 @@ const MEDIA_TYPE_LABEL_KEYS: Partial<Record<MediaType, string>> = {
 interface DiscHeader {
   isDiscHeader: true;
   disc: number;
-  subtitle?: string;
+  label: string;
 }
 
 const discNumber = (i: MediaItemType) =>
   "disc_number" in i ? i.disc_number : undefined;
-
-const discSubtitle = (i: MediaItemType) =>
-  "disc_subtitle" in i ? (i.disc_subtitle as string | undefined) : undefined;
 
 // for multi-disc albums (in default track order), insert a "Disc X" header
 // before the first track of each disc.
@@ -992,10 +1002,14 @@ const listDisplayItems = computed<(MediaItemType | DiscHeader)[]>(() => {
   for (const item of pagedItems.value) {
     const disc = discNumber(item);
     if (disc && disc !== lastDisc) {
+      const subtitle =
+        "disc_subtitle" in item ? item.disc_subtitle?.trim() : undefined;
       result.push({
         isDiscHeader: true,
         disc,
-        subtitle: discSubtitle(item) || undefined,
+        label: subtitle
+          ? t("disc_with_subtitle", { number: disc, subtitle })
+          : t("disc", { number: disc }),
       });
       lastDisc = disc;
     }
@@ -1689,8 +1703,13 @@ const canDragTracks = computed(
     !hasActiveFilters.value &&
     listsPlaylistFromStart(pagedItems.value),
 );
+// the handle sits just before the menu, as in the queue
 const trackRowColumns = computed<TrackColumn[]>(() =>
-  canDragTracks.value ? ["handle", ...trackColumns.value] : trackColumns.value,
+  canDragTracks.value
+    ? trackColumns.value.flatMap((column) =>
+        column === "menu" ? ["handle", column] : [column],
+      )
+    : trackColumns.value,
 );
 const listRowsEl = ref<HTMLElement | null>(null);
 const infiniteScrollEl = ref<{ reset: () => void } | null>(null);
@@ -2925,20 +2944,24 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
 
 <style scoped>
 .listing-search-slot {
-  --listing-search-width: clamp(0px, calc(100vw - 560px), 280px);
+  /* the title gives way first (it only takes the space left), then the field down to its minimum */
   display: flex;
-  width: var(--listing-search-width);
+  width: 280px;
+  min-width: 160px;
 }
 
 .listing-search-enter-active,
 .listing-search-leave-active {
   overflow: hidden;
-  transition: width 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition-property: width, min-width;
+  transition-duration: 320ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .listing-search-enter-from,
 .listing-search-leave-to {
   width: 0;
+  min-width: 0;
 }
 
 .listing-search--inline {

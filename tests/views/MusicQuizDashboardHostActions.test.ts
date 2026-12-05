@@ -1,3 +1,4 @@
+import MusicQuizGameSettingsSheet from "@/components/music-quiz/MusicQuizGameSettingsSheet.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
 import MusicQuizDashboardView from "@/views/MusicQuizDashboardView.vue";
 import type {
@@ -124,6 +125,8 @@ let starting: Ref<boolean>;
 
 describe("MusicQuizDashboardView host actions", () => {
   beforeEach(() => {
+    // the invite popup remembers which game it already opened for
+    localStorage.clear();
     state = ref({ ...HOST_STATE });
     busy = ref(false);
     starting = ref(false);
@@ -194,7 +197,7 @@ describe("MusicQuizDashboardView host actions", () => {
 
     expect(mockReplay).toHaveBeenCalledOnce();
     expect(mockDeleteGame).not.toHaveBeenCalled();
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
   });
 
   it("keeps the finished game when replay reset fails", async () => {
@@ -206,7 +209,7 @@ describe("MusicQuizDashboardView host actions", () => {
 
     expect(state.value?.phase).toBe("finished");
     expect(wrapper.find('[data-testid="play-again"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
   });
 
   it("starts a scheduled replay early exactly once", async () => {
@@ -314,11 +317,11 @@ describe("MusicQuizDashboardView host actions", () => {
 
     await wrapper.get('[data-testid="set-up-new-game"]').trigger("click");
     expect(mockDeleteGame).toHaveBeenCalledOnce();
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
 
     finishDelete();
     await flushPromises();
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(true);
     expect(mockFetchPlaybackOptions).toHaveBeenCalledOnce();
   });
 
@@ -331,7 +334,7 @@ describe("MusicQuizDashboardView host actions", () => {
 
     expect(mockDeleteGame).toHaveBeenCalledOnce();
     expect(state.value).toEqual(HOST_STATE);
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="play-again"]').exists()).toBe(true);
   });
 
@@ -408,23 +411,93 @@ describe("MusicQuizDashboardView host actions", () => {
     ).toBe("true");
   });
 
+  it("opens the invite popup by itself once per game, in the lobby", async () => {
+    state.value = { ...HOST_STATE, phase: "lobby", created_at: 1 };
+    const wrapper = mountDashboard();
+    await nextTick();
+
+    // no QR card on the page: the join link lives in the popup
+    const invite = wrapper.get('[data-testid="invite-dialog"]');
+    expect(
+      invite.get('[data-testid="qr-card"]').attributes("data-join-link"),
+    ).toBe(HOST_STATE.join_url);
+    expect(wrapper.findAll('[data-testid="qr-card"]')).toHaveLength(1);
+
+    // the popup shouldn't sit over a round that has started
+    state.value = { ...HOST_STATE, phase: "answering", created_at: 1 };
+    await nextTick();
+    expect(wrapper.find('[data-testid="invite-dialog"]').exists()).toBe(false);
+
+    await wrapper.get('[data-testid="music-quiz-invite"]').trigger("click");
+    expect(wrapper.find('[data-testid="invite-dialog"]').exists()).toBe(true);
+    wrapper.unmount();
+
+    // coming back to the same game doesn't reopen it, a new game does
+    state.value = { ...HOST_STATE, phase: "lobby", created_at: 1 };
+    const sameGame = mountDashboard();
+    await nextTick();
+    expect(sameGame.find('[data-testid="invite-dialog"]').exists()).toBe(false);
+
+    state.value = { ...HOST_STATE, phase: "lobby", created_at: 2 };
+    await nextTick();
+    expect(sameGame.find('[data-testid="invite-dialog"]').exists()).toBe(true);
+  });
+
+  it("closes the invite popup when the game is removed", async () => {
+    state.value = { ...HOST_STATE, phase: "answering", created_at: 1 };
+    const wrapper = mountDashboard();
+    await wrapper.get('[data-testid="music-quiz-invite"]').trigger("click");
+    expect(wrapper.find('[data-testid="invite-dialog"]').exists()).toBe(true);
+
+    state.value = null;
+    await nextTick();
+    expect(wrapper.find('[data-testid="invite-dialog"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("shows this game's settings to a host who can't change the plugin settings", async () => {
+    const wrapper = mountDashboard();
+    await nextTick();
+
+    await wrapper.get('[data-testid="music-quiz-settings"]').trigger("click");
+
+    const sheet = wrapper.getComponent(MusicQuizGameSettingsSheet);
+    expect(sheet.props("open")).toBe(true);
+    expect(sheet.props("showPluginSettings")).toBe(false);
+  });
+
+  it("doesn't open the game settings by itself for the next game", async () => {
+    const wrapper = mountDashboard();
+    await nextTick();
+    await wrapper.get('[data-testid="music-quiz-settings"]').trigger("click");
+
+    state.value = null;
+    await nextTick();
+    state.value = { ...HOST_STATE, created_at: 2 };
+    await nextTick();
+
+    expect(wrapper.getComponent(MusicQuizGameSettingsSheet).props("open")).toBe(
+      false,
+    );
+  });
+
   it("returns to the compact empty state when the host state is cleared", async () => {
     const wrapper = mountDashboard();
 
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
     state.value = null;
     await nextTick();
 
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="new-game-empty"]').exists()).toBe(true);
 
     await wrapper.get('[data-testid="new-game-empty"]').trigger("click");
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(true);
     expect(mockFetchPlaybackOptions).toHaveBeenCalledOnce();
 
     state.value = { ...HOST_STATE };
     await nextTick();
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain("Game Ended");
   });
 });
@@ -463,7 +536,7 @@ function mountDashboard() {
         MusicQuizSessionHeader: {
           props: ["listenInEnabled"],
           template:
-            '<div data-testid="session-header" :data-listen-in-enabled="String(listenInEnabled)" />',
+            '<div data-testid="session-header" :data-listen-in-enabled="String(listenInEnabled)"><slot name="actions" /></div>',
         },
         MusicQuizHostPanel: {
           props: ["busy"],
@@ -471,12 +544,17 @@ function mountDashboard() {
           template:
             '<div><button data-testid="open-end-dialog" @click="$emit(\'endGame\')" /><button data-testid="enter-present" :disabled="busy" @click="$emit(\'present\')" /><button data-testid="start-now" :disabled="busy" @click="$emit(\'start\')" /><button data-testid="play-again" :disabled="busy" @click="$emit(\'reset\')" /><button data-testid="set-up-new-game" :disabled="busy" @click="$emit(\'setUpNewGame\')" /></div>',
         },
+        MusicQuizQrCard: {
+          props: ["joinLink"],
+          template: '<div data-testid="qr-card" :data-join-link="joinLink" />',
+        },
+        MusicQuizGameSettingsSheet: true,
         MusicQuizPresentStage: {
           template: '<div data-testid="present-stage" />',
         },
         MusicQuizSessionPanels: true,
-        MusicQuizSetupWizard: {
-          template: '<div data-testid="setup-wizard" />',
+        MusicQuizSteppedSetup: {
+          template: '<div data-testid="stepped-setup" />',
         },
         ShowDashboardButton: {
           template: '<button data-testid="music-quiz-cast" />',

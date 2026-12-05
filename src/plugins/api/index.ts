@@ -60,6 +60,7 @@ import {
   type SetupFlowStep,
   type SuccessResultMessage,
   type TaskSchedule,
+  type TroubleshootArea,
   type LetterIndexEntry,
   type MusicVideo,
   type VideoType,
@@ -223,6 +224,9 @@ export class MusicAssistantApi {
   // and when the full state is (re)fetched, so a change made from another client is
   // picked up on the next (re)connect.
   private _coreConfigValues = new Map<string, Promise<ConfigValueType>>();
+  // bumped when the core config may have changed (a save or a (re)connect), so
+  // reactive views of its values know to read them again
+  public coreConfigVersion = ref(0);
   public hasStreamingProviders = computed(() => {
     return Object.values(this.providers).some((p) => p.is_streaming_provider);
   });
@@ -3650,6 +3654,20 @@ export class MusicAssistantApi {
     return this.sendCommand("config/players/setup", { player_id });
   }
 
+  public troubleshoot(
+    start: {
+      player_id?: string;
+      instance_id?: string;
+      area?: TroubleshootArea;
+    } = {},
+  ): Promise<SetupFlowStep> {
+    // Start the troubleshooter at a player, a provider instance or an area (at most one);
+    // without any it first asks what the problem is about. It saves what helps, explains
+    // how things stand, hands over with TROUBLESHOOT_RECONFIGURE_STEP_ID or
+    // TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID, or ends on REPORT_ISSUE_STEP_ID when nothing helps.
+    return this.sendCommand("config/troubleshoot", start);
+  }
+
   public submitSetupFlow(
     flow_id: string,
     values: Record<string, ConfigValueType>,
@@ -3870,7 +3888,7 @@ export class MusicAssistantApi {
       { domain, values },
       options,
     );
-    this._coreConfigValues.clear();
+    this._clearCoreConfigValues();
     return config;
   }
 
@@ -4694,7 +4712,7 @@ export class MusicAssistantApi {
   public async fetchState() {
     // fetch full initial state
     // a (re)connect is the moment to pick up config changes made elsewhere
-    this._coreConfigValues.clear();
+    this._clearCoreConfigValues();
     for (const player of await this.getPlayers()) {
       this.players[player.player_id] = player;
     }
@@ -4807,6 +4825,11 @@ export class MusicAssistantApi {
   private hasMovedOnFrom(playerId: string, sourceId: string): boolean {
     const player = this.players[playerId];
     return !!player && resolveActiveSourceId(player) !== sourceId;
+  }
+
+  private _clearCoreConfigValues(): void {
+    this._coreConfigValues.clear();
+    this.coreConfigVersion.value++;
   }
 
   private _genCmdId(): string {

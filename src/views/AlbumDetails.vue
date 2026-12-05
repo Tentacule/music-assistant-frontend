@@ -35,6 +35,7 @@
           library-toolbar
           :show-count="false"
           :title="$t('tracks')"
+          detail-row
           :refresh-on-parent-update="true"
         />
 

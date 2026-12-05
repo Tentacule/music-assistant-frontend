@@ -12,7 +12,7 @@
       :reference="reference"
       align="end"
       :side-offset="0"
-      class="z-[999999] min-w-[300px] max-w-[350px] max-h-[min(85vh,var(--reka-dropdown-menu-content-available-height))] overflow-y-auto"
+      class="z-[999999] min-w-[300px] max-w-[min(350px,var(--reka-dropdown-menu-content-available-width))] max-h-[min(85vh,var(--reka-dropdown-menu-content-available-height))] overflow-y-auto"
       @close-auto-focus="onCloseAutoFocus"
     >
       <!-- play menu header -->
@@ -115,7 +115,16 @@
                 @select="onSelect($event, subMenuItem)"
               >
                 <MenuItemIcon :icon="subMenuItem.icon" />
-                <span class="flex-1 truncate min-w-0">{{
+                <span
+                  v-if="subMenuItem.subtitle"
+                  class="flex min-w-0 flex-1 flex-col"
+                >
+                  <span class="truncate">{{ menuItemLabel(subMenuItem) }}</span>
+                  <span class="truncate text-xs text-muted-foreground">{{
+                    subMenuItem.subtitle
+                  }}</span>
+                </span>
+                <span v-else class="flex-1 truncate min-w-0">{{
                   menuItemLabel(subMenuItem)
                 }}</span>
                 <Check v-if="subMenuItem.selected" class="ml-auto size-4" />
@@ -1917,8 +1926,9 @@ const STANDARD_QUEUE_OPTION_LABELS: Partial<Record<QueueOption, string>> = {
  * Menu entries for the ways the given items can be started or queued, with the
  * configured default, when known, marked as selected. The expert gets every way;
  * the standard experience gets three: playing now the way the default does,
- * playing next and adding to the queue. tracksSortBy orders the tracks of an album
- * or playlist the way its page shows them.
+ * playing next and adding to the queue. On a queue that plays a mix, adding reads
+ * as adding to the mix. tracksSortBy orders the tracks of an album or playlist the
+ * way its page shows them.
  */
 const buildEnqueueMenuItems = function (
   items: MediaItemTypeOrItemMapping[],
@@ -1946,10 +1956,19 @@ const buildEnqueueMenuItems = function (
   return options.map((option) => {
     const shownAs = option ?? QueueOption.PLAY;
     return {
-      label: $t(
-        (!expert && STANDARD_QUEUE_OPTION_LABELS[shownAs]) ||
-          `queue_option.${shownAs}`,
-      ),
+      // a getter, so the label follows the player picked under "Play on"
+      get label() {
+        if (
+          shownAs === QueueOption.ADD &&
+          store.activePlayerQueue?.is_dynamic === true
+        ) {
+          return $t("queue_option.add_to_mix");
+        }
+        return $t(
+          (!expert && STANDARD_QUEUE_OPTION_LABELS[shownAs]) ||
+            `queue_option.${shownAs}`,
+        );
+      },
       action: () => {
         const uris = items.map((x) => x.uri);
         if (tracksSortField) {
