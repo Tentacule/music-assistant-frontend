@@ -21,11 +21,16 @@
     :show-provider-filter="true"
     :show-collapse-collections="true"
     :show-series-filter="true"
-  />
+  >
+    <template #empty>
+      <LibraryEmptyState :media-type="MediaType.ALBUM" />
+    </template>
+  </ItemsListing>
 </template>
 
 <script setup lang="ts">
 import ItemsListing, { LoadDataParams } from "@/components/ItemsListing.vue";
+import LibraryEmptyState from "@/components/LibraryEmptyState.vue";
 import { onLibrarySyncCompleted } from "@/composables/useLibrarySync";
 import { useListingTotal } from "@/composables/useListingTotal";
 import api from "@/plugins/api";

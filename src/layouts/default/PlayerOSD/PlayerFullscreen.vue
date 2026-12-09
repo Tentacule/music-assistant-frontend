@@ -479,7 +479,6 @@
           <PlayerVolume
             :player="store.activePlayer"
             width="100%"
-            :color="sliderColor"
             :allow-wheel="true"
             :prefer-group-volume="true"
           />

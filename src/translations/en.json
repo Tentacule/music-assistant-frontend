@@ -87,6 +87,22 @@
     "no_content": "No items found.",
     "no_content_filter": "No items found for the current filter\/search conditions.",
     "no_content_filter_hint": "Try a different search or change the filters.",
+    "library_empty": {
+        "title": "Nothing here yet",
+        "no_source": "Add a music source that offers {0} to get started.",
+        "no_source_member": "Ask an administrator to add a music source that offers {0}.",
+        "has_source": "Items you add to your library show up here. Browse or search your music sources to find them.",
+        "syncing_title": "Your library is syncing",
+        "syncing": "Items from {0} show up here once the sync is done.",
+        "find_sources": "Find music sources",
+        "browse_source": "Browse {0}",
+        "hide_from_menu": "Don't use this? Hide it from the menu",
+        "hide_title": "Hide {0} from the menu?",
+        "hide_description": "You can always show it again by editing the menu.",
+        "hide_confirm": "Hide",
+        "hide_success": "{0} is hidden from the menu",
+        "hide_failed": "Could not hide {0} from the menu"
+    },
     "no_player": "No player selected",
     "off": "Off",
     "on": "On",
@@ -319,7 +335,7 @@
         },
         "dsp": {
             "enable": "Enable DSP",
-            "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to edit and use them.",
+            "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to use them.",
             "reset_confirm": "This removes all filters and turns DSP off for this player.",
             "input": "Input",
             "output": "Output",
@@ -591,9 +607,9 @@
             "title": "Playback",
             "description": "Crossfade, volume normalization, smart shuffle and autoplay"
         },
-        "tap_and_play": {
-            "title": "Tap & play",
-            "description": "What clicking an item does, and what playing it puts in the queue"
+        "play_and_queue": {
+            "title": "Play & queue",
+            "description": "What playing an item puts in the queue"
         },
         "library": {
             "title": "Library settings",
@@ -970,10 +986,10 @@
         "audio_analysis_providers": "Audio analysis",
         "audio_analysis_description": "Analysis progress, failed tracks, analysis modules and settings",
         "audio_analysis_modules": "Analysis modules",
-        "audio_analysis_settings_description": "How many tracks are analyzed at the same time",
+        "audio_analysis_settings_description": "How many tracks are analyzed at once",
         "audio_analysis_coverage": {
             "up_to_date": "Up to date",
-            "waiting": "{count} waiting"
+            "waiting": "{count} track waiting | {count} tracks waiting"
         },
         "provider_status_auth_required": "Authentication required",
         "provider_status_incompatible": "Not supported on this system",
@@ -991,19 +1007,20 @@
         "queue_settings": "Playback settings",
         "audio_analysis_failures": {
             "failed_tracks": "Failed tracks",
-            "failed_tracks_description": "Tracks the analysis skips until you clear them",
+            "failed_tracks_description": "Tracks that could not be analyzed",
             "state_none": "None",
-            "description": "Tracks that failed analysis are skipped on future scans. Delete an entry to clear the failure and let it be analyzed again.",
+            "description": "The background scan skips these tracks until their retry is due or you clear them.",
             "col_item": "Item",
+            "col_module": "Module",
             "col_reason": "Reason",
             "col_retry": "Next retry",
             "col_actions": "Actions",
-            "retry_blocked": "Blocked",
-            "retry_eligible": "Eligible now",
+            "retry_blocked": "No automatic retry",
+            "retry_eligible": "Retry due",
             "retry_in": "Retries in {0}",
             "none": "No recorded analysis failures.",
             "count": "{0} failures",
-            "delete": "Delete failure (force re-run)",
+            "clear_one": "Clear failure: {0} ({1})",
             "clear_all": "Clear all",
             "clear_all_confirm": "Clear all failures?",
             "clear_all_description": "This removes all {0} recorded failures so the tracks will be analyzed again on the next scan.",
@@ -1033,6 +1050,55 @@
         "audiobook_chapter_progress": {
             "label": "Show chapter progress",
             "description": "Show elapsed and remaining time for the current chapter of an audiobook or podcast episode instead of the whole item."
+        },
+        "click_action_artist": {
+            "label": "Clicking an artist",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_album": {
+            "label": "Clicking an album",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_playlist": {
+            "label": "Clicking a playlist",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_genre": {
+            "label": "Clicking a genre",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_track": {
+            "label": "Clicking a track",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_radio": {
+            "label": "Clicking a radio station",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_podcast_episode": {
+            "label": "Clicking a podcast episode",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
         },
         "download_diagnostics": "Download diagnostics",
         "diagnostics": "Diagnostics",
@@ -1558,7 +1624,7 @@
     "series_list_empty": "No series in your library.",
     "hidden_series_empty": "No hidden series.",
     "cancel": "Cancel",
-    "transfer_queue": "Transfer queue",
+    "transfer_queue": "Move queue to",
     "transfer_queue_no_audio": "Audio isn't available on this device yet.",
     "power_on_player": "Power on",
     "power_off_player": "Power off",
@@ -1798,6 +1864,8 @@
             "theme_language": "Theme and language",
             "interface": "Interface",
             "interface_description": "Preferences that follow your account on every device",
+            "tap_and_play": "Tap & play",
+            "tap_and_play_description": "What clicking an item does",
             "device": "This device",
             "device_description": "Settings that only apply on this device",
             "security": "Security",
@@ -2060,6 +2128,15 @@
     "delete_genres": "Delete {0} genres",
     "confirm_delete_genres": "Are you sure you want to delete {0} genres? The genres will be removed, along with their alias mappings.",
     "genres_deleted": "{0} genres deleted successfully",
+    "custom_image": "Custom image",
+    "custom_image_help": "Upload your own image for this genre. It replaces the default icon until you remove it again.",
+    "choose_image": "Choose image",
+    "image_too_large": "Image is too large, the limit is {0} MB",
+    "custom_image_updated": "Custom image updated",
+    "custom_image_removed": "Custom image removed",
+    "custom_image_upload_failed": "Failed to upload image",
+    "custom_image_remove_failed": "Failed to remove image",
+    "remove_custom_image": "Remove custom image",
     "merge_into": "Merge into existing genre",
     "merge_genres": "Merge Genres",
     "merge_genres_description": "Select a target genre to merge into. All aliases and mapped media from the source genres will be transferred to the target.",
@@ -2185,6 +2262,7 @@
             "no_active_game": "No active game",
             "game_ended": "Game Ended",
             "game_ended_detail": "The quiz you joined has ended.",
+            "your_answer": "Your answer",
             "start": "Start Quiz",
             "phase_reveal": "Reveal answer",
             "next": "Next Round",
@@ -2216,10 +2294,27 @@
             "game_settings_game": "Game",
             "game_settings_name": "Name",
             "game_settings_locked": "These were set when the game was created. To change them, set up a new game.",
+            "player_ready": "Ready",
+            "player_not_ready": "Not ready yet",
+            "stats_round_fastest": "Fastest: {0}",
+            "stats_title": "Game stats",
+            "award_fastest": "Fastest answer",
+            "award_most_correct": "Most correct",
+            "award_streak": "Longest streak",
+            "award_closest_call": "Closest call",
+            "award_correct_count": "{0} correct",
+            "award_streak_count": "{0} in a row",
+            "award_spare": "{0} to spare",
+            "personal_title": "Your game",
+            "personal_correct": "Correct",
+            "music_from": "From {0}",
+            "music_from_more": "From {0} + {1} more",
+            "personal_no_fastest": "No correct answer",
             "ready": "Ready for next round",
             "waiting_for_next": "Waiting for next round…",
             "game_over": "Game Over!",
             "final_leaderboard": "Final leaderboard",
+            "finale_other_players": "Other players",
             "connection_lost": "Connection lost, reconnecting…",
             "rounds": "Rounds",
             "answer_seconds": "Answer time (seconds)",
@@ -2242,7 +2337,6 @@
             "copy_link": "Copy link",
             "copy_join_link_failed": "Couldn't copy join link",
             "now_playing": "Now playing",
-            "current_music": "Current music",
             "copy_music_name": "Copy song title",
             "copy_music_name_failed": "Couldn't copy song title",
             "no_winner": "No winner this time",
@@ -2277,6 +2371,12 @@
             "listen_prompt_confirm": "Listen on this phone",
             "listen_prompt_later": "Not now",
             "listen_connecting": "Connecting…",
+            "question_number": "Question {0}",
+            "strip_song_hidden": "Hidden until the reveal",
+            "strip_round_result_eyebrow": "Round {0} results",
+            "strip_round_result": "{0} of {1} got it right",
+            "strip_round_result_all": "Everyone got it right!",
+            "strip_round_result_none": "Nobody got it right this time",
             "listen_in_stop": "Stop listening",
             "listen_in_powered_by": "Powered by Sendspin",
             "difficulty": "Difficulty",
@@ -2325,6 +2425,8 @@
             "timeline_tap_hint": "Tap a space to place it",
             "timeline_drag_keys": "Use the up and down arrow keys to move it.",
             "timeline_lock_in": "Lock in",
+            "timeline_lock_in_hurry": "Lock in before time runs out",
+            "timeline_not_locked_in": "Your spot wasn't locked in, so it didn't count.",
             "timeline_locked_in": "Locked in",
             "timeline_progress": "Round progress",
             "timeline_placed_count": "{0} placed",
@@ -2368,8 +2470,6 @@
             "game_type_music_timeline_description": "Place songs in chronological order, then earn bonus points by identifying the artist and title.",
             "music_timeline_listen_title": "Listen closely",
             "music_timeline_listen_description": "Place the playing song on the timeline. Its details stay hidden until the reveal.",
-            "music_timeline_session_summary": "Music Timeline settings",
-            "music_timeline_song_hidden": "The current song stays hidden until the reveal.",
             "start_now_countdown": "Start now · {0}",
             "start_now_waiting": "Start now · Waiting…",
             "game_starts_in": "Game starts in {0}",
@@ -2383,8 +2483,6 @@
             "finish_quiz_countdown": "Finish Quiz · {0}",
             "play_revealed_songs": "Play revealed songs",
             "play_revealed_songs_help": "Music plays only after the answer is revealed.",
-            "reveal_audio_on": "On",
-            "reveal_audio_off": "Off",
             "include_similar_music": "Include similar music",
             "include_similar_music_help": "Add recommended tracks beyond your selected sources for more variety.",
             "playback": "Playback",
@@ -2448,6 +2546,8 @@
             "title_reveal_attempts_left": "{count} guess left | {count} guesses left",
             "title_reveal_your_guesses": "Your guesses",
             "title_reveal_close": "So close!",
+            "title_reveal_send_hurry": "Send your guess before time runs out",
+            "title_reveal_not_sent": "Your last guess wasn't sent, so it didn't count.",
             "title_reveal_solved": "You got it!",
             "title_reveal_points": "+{0} points",
             "title_reveal_solved_players": "Guessed",
@@ -2478,7 +2578,8 @@
                 },
                 "manual": {
                     "badge": "Set by hand",
-                    "row": "add {0} ms by hand",
+                    "figure": "+{0} ms",
+                    "caption": "add by hand",
                     "title": "Some speakers need their delay set by hand",
                     "description": "Music Assistant can't change the delay of {0}. Add the amount shown to the delay the speaker already has: if it's at 20 ms and needs 43 ms more, set it to 63 ms. On an ESPHome speaker, turn on static_delay_adjustable and Music Assistant can do this for you next time."
                 },
@@ -2526,19 +2627,37 @@
                     "stop": "End it",
                     "confirm": "Tap again to end it"
                 },
+                "steps": {
+                    "pick": "Pick speakers",
+                    "measure": "Measure",
+                    "results": "Results"
+                },
                 "pick": {
                     "title": "Pick your speakers",
-                    "description": "Pick all the speakers that should play in time. Then you visit each one for about ten seconds, and finish at the first one again.",
-                    "one_run": "Sync all speakers that play together in one go. Syncing only some of them later puts the rest out of time.",
-                    "what_happens": "While this runs, your music stops and only the speaker you're measuring plays a short test sound. Everything goes back to normal when you finish or leave.",
+                    "intro": "Pick every speaker that should play in time.",
+                    "select_all": "Select all",
+                    "clear": "Clear",
+                    "how": {
+                        "together": {
+                            "title": "All in one go",
+                            "description": "Syncing only some of them later puts the rest out of time."
+                        },
+                        "visit": {
+                            "title": "Ten seconds each",
+                            "description": "You visit each speaker, and finish at the first one again."
+                        },
+                        "quiet": {
+                            "title": "Your music pauses",
+                            "description": "Only the speaker you're measuring plays a test sound. Everything goes back to normal when you finish or leave."
+                        }
+                    },
                     "legend": "Speakers to sync",
                     "minimum": "Pick at least two speakers.",
+                    "picked": "{count} speaker picked | {count} speakers picked",
                     "manual": "You'll set the delay of speakers marked \"Set by hand\" yourself. Include them anyway so the others line up with them.",
                     "some_manual": "{0} of your {1} speakers will be set for you. You'll set the rest by hand.",
                     "all_manual": "You'll set the delay of every speaker you picked by hand.",
-                    "silent": "Muted",
-                    "silent_hint": "Turn up muted speakers to their normal volume to pick them.",
-                    "checklist": "Keep the room quiet, leave speakers at their normal volume, and keep this page open with the screen on.",
+                    "silent_row": "Muted. Turn it up to pick it.",
                     "microphone": "Your browser will ask to use the microphone.",
                     "busy": "Playing",
                     "start": "Start",
@@ -2564,6 +2683,7 @@
                     "clear": "Start over",
                     "how": "Stand where you usually listen, tap the speaker and hold still for about ten seconds. Use the same spot if you measure it again.",
                     "listening": "Listening… keep still and the screen on.",
+                    "checklist": "Keep the room quiet, leave speakers at their normal volume, and keep this page open with the screen on.",
                     "estimate": {
                         "zero": "0 ms",
                         "ms": "{0} ms",
@@ -2614,14 +2734,14 @@
                         "title": "Check",
                         "description": "How far apart the speakers are now. A millisecond or two means they're in sync."
                     },
-                    "planned_delay": "will be set to {0} ms",
+                    "new_delay": "new delay",
                     "undo": "To undo, set each speaker's Sendspin delay back to the \"was\" value in its player settings.",
                     "technical": "Technical details",
                     "done": "Finish",
                     "verify_action": "Measure again to check",
                     "milliseconds": "{0} ms",
                     "unheard": "not heard",
-                    "applied_delay": "set to {0} ms",
+                    "saved": "saved",
                     "was": "was {0} ms",
                     "offsets": "Measured offsets",
                     "clock": "Clock drift",

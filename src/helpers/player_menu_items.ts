@@ -18,6 +18,7 @@ import {
   getSourceLabel,
   isBuiltinPlayer,
   isSelectablePlayer,
+  isSpeakerPlayer,
 } from "@/helpers/players";
 import { getSourceOwnerName } from "@/helpers/live_sources";
 import { getSleepTimerMenuItem, sleepTimerActive } from "@/helpers/sleep_timer";
@@ -28,7 +29,7 @@ import { useAudioOverlay } from "@/composables/useAudioOverlay";
 import { visualizerProviderAvailable } from "@/plugins/visualizer-relay";
 import { visualizerEnabledForPlayer } from "@/composables/visualizer/useVisualizer";
 import VisualizerMenuControl from "@/layouts/default/PlayerOSD/VisualizerMenuControl.vue";
-import { Droplet, Megaphone, Sparkles } from "@lucide/vue";
+import { ArrowRightFromLine, Droplet, Megaphone, Sparkles } from "@lucide/vue";
 import { h, markRaw } from "vue";
 import { useHosts } from "@/composables/ai-radio/useHosts";
 import { authManager } from "@/plugins/auth";
@@ -242,7 +243,7 @@ export const getPlayerMenuItems = (
       );
     menuItems.push({
       label: "transfer_queue",
-      icon: "mdi-swap-horizontal",
+      icon: markRaw(ArrowRightFromLine),
       subItems: targets.map((p, index) => {
         const next = targets[index + 1];
         return {
@@ -452,7 +453,7 @@ export const getPlayerMenuItems = (
         labelArgs: [],
         action: openSettings(`/settings/editplayer/${player.player_id}`),
       });
-      if (player.type !== PlayerType.GROUP) {
+      if (isSpeakerPlayer(player)) {
         subItems.push({
           label: "settings.category.dsp",
           labelArgs: [],

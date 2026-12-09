@@ -6,6 +6,7 @@ import mitt, { Emitter } from "mitt";
 import {
   Album,
   ConfigValueType,
+  Genre,
   MediaCollection,
   MediaItemType,
   MediaItemTypeOrItemMapping,
@@ -48,6 +49,10 @@ export type DeleteGenreDialogEvent = {
 
 export type LinkGenreDialogEvent = {
   items: MediaItemType[];
+};
+
+export type GenreImageDialogEvent = {
+  genre: Genre;
 };
 
 export type DeleteConfirmationDialogEvent = {
@@ -216,6 +221,7 @@ export type Events = {
   playerGroupPlaybackDialog: PlayerGroupPlaybackDialogEvent;
   streamHeldDialog: StreamHeldDialogEvent;
   linkGenreDialog: LinkGenreDialogEvent;
+  genreImageDialog: GenreImageDialogEvent;
   importPlaylistDialog: ImportPlaylistEvent;
   migratePlaylistDialog: MigratePlaylistDialogEvent;
   playlistAccessDialog: PlaylistAccessDialogEvent;

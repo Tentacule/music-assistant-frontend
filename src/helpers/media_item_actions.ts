@@ -1,9 +1,6 @@
 // Shared handlers for the click/play/menu interactions on a media item,
 // dispatching to the details views and the item context menu.
-import {
-  readClickSetting,
-  resolveClickPlaysItem,
-} from "@/composables/clickActions";
+import { clickPlaysItem, readClickSetting } from "@/composables/clickActions";
 import { detailRoute } from "@/helpers/author_narrator";
 import { openExternalItem } from "@/helpers/open_external_item";
 import {
@@ -154,11 +151,6 @@ export const handleMediaItemClick = async function (
     return;
   }
 
-  // audio sources (e.g. Spotify Connect, AirPlay) have no browse view: always play them
-  if (item.media_type == MediaType.AUDIO_SOURCE) {
-    return handlePlayBtnClick(item, posX, posY, parentItem);
-  }
-
   // open menu for collection items
   if (item.media_type == MediaType.COLLECTION) {
     router.push({
@@ -176,7 +168,7 @@ export const handleMediaItemClick = async function (
   }
 
   // play the item straight away if its configured click-action is "play"
-  if (await resolveClickPlaysItem(item)) {
+  if (clickPlaysItem(item)) {
     return handlePlayBtnClick(
       item,
       posX,
