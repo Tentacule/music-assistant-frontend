@@ -25,6 +25,7 @@ const {
   apiMock: { players: {}, providers: {}, serverInfo: { value: undefined } },
   storeMock: {
     isIngressSession: false,
+    enabledPlugins: new Set<string>(),
     roleScopes: {} as Record<string, string[]>,
     currentUser: {
       user_id: "user",
@@ -141,7 +142,7 @@ async function submitAll(
 }
 
 describe("InterfaceSettings", () => {
-  it.each(["interface", "tap_and_play", "device"] as const)(
+  it.each(["interface", "tap_and_play", "dashboards", "device"] as const)(
     "heads the %s page with its header",
     (page) => {
       const wrapper = mountSettings(page);
@@ -155,6 +156,7 @@ describe("InterfaceSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     storeMock.isIngressSession = false;
+    storeMock.enabledPlugins = new Set(["milkdrop_visualizer"]);
     storeMock.roleScopes = { [UserRole.ADMIN]: [Scope.ALL] };
     storeMock.currentUser.role = UserRole.USER;
     storeMock.currentUser.preferences = {};
@@ -216,6 +218,43 @@ describe("InterfaceSettings", () => {
     expect(new Set(entries.map(({ category }) => category)).size).toBe(1);
   });
 
+  it("holds the dashboard switches, with the waveform on and the visualizers off until set", () => {
+    const entries = entriesOf(mountSettings("dashboards"));
+
+    expect(
+      entries.map(({ key, category, value, hidden }) => [
+        key,
+        category,
+        value,
+        hidden,
+      ]),
+    ).toEqual([
+      ["dashboard.now_playing.show_waveform", "now_playing", true, false],
+      ["dashboard.now_playing.show_visualizer", "now_playing", false, false],
+      ["dashboard.party.show_visualizer", "party", false, false],
+    ]);
+  });
+
+  it("hides the visualizer switches, and so the Party group, without MilkDrop", () => {
+    storeMock.enabledPlugins = new Set();
+    const visible = entriesOf(mountSettings("dashboards"))
+      .filter(({ hidden }) => !hidden)
+      .map(({ key }) => key);
+
+    expect(visible).toEqual(["dashboard.now_playing.show_waveform"]);
+  });
+
+  it("stores a dashboard switch on the account, without a reload", async () => {
+    const wrapper = mountSettings("dashboards");
+    await submitAll(wrapper, { "dashboard.party.show_visualizer": true });
+
+    expect(setUserPreferences).toHaveBeenCalledExactlyOnceWith(
+      { "dashboard.party.show_visualizer": true },
+      { suppressGlobalError: true },
+    );
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it("holds the settings of this device, and every one of them", () => {
     const keys = entriesOf(mountSettings("device")).map(({ key }) => key);
 
@@ -240,6 +279,52 @@ describe("InterfaceSettings", () => {
     expect(reload).not.toHaveBeenCalled();
     expect(formMock.saveSucceeded).toHaveBeenCalledWith(values);
     expect(toastMock.success).toHaveBeenCalledWith("settings.settings_saved");
+  });
+
+  it("offers the web player as off until this device has chosen it", () => {
+    const findEntry = () =>
+      entriesOf(mountSettings("device")).find(
+        ({ key }) => key === "web_player_enabled",
+      );
+
+    expect(findEntry()).toMatchObject({ default_value: false, value: false });
+
+    localStorage.setItem("frontend.settings.web_player_enabled", "true");
+    expect(findEntry()?.value).toBe(true);
+  });
+
+  it("leaves the settings of this device that were not changed unwritten", async () => {
+    const wrapper = mountSettings("device");
+    await submitAll(wrapper, { mobile_sidebar_side: "right" });
+
+    expect(localStorage.getItem("frontend.settings.mobile_sidebar_side")).toBe(
+      "right",
+    );
+    // the web player nobody chose yet stays a question for the player select
+    expect(
+      localStorage.getItem("frontend.settings.web_player_enabled"),
+    ).toBeNull();
+    expect(localStorage.length).toBe(1);
+  });
+
+  it("stores the web player switched off as a choice", async () => {
+    localStorage.setItem("frontend.settings.web_player_enabled", "true");
+    const wrapper = mountSettings("device");
+    await submitAll(wrapper, { web_player_enabled: false });
+
+    expect(localStorage.getItem("frontend.settings.web_player_enabled")).toBe(
+      "false",
+    );
+  });
+
+  it("writes a setting of this device set back to what it was before an earlier save", async () => {
+    const wrapper = mountSettings("device");
+    await submitAll(wrapper, { web_player_enabled: true });
+    await submitAll(wrapper, { web_player_enabled: false });
+
+    expect(localStorage.getItem("frontend.settings.web_player_enabled")).toBe(
+      "false",
+    );
   });
 
   it("writes nothing and does not reload when a save changes nothing", async () => {

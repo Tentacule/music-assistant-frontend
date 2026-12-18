@@ -193,7 +193,7 @@
               :style="`font-size: ${subTitleFontSize};${
                 store.activePlayer.current_media.artist ? 'cursor:pointer;' : ''
               }`"
-              @click="onArtistClick"
+              @click="openCurrentArtistDetails"
             >
               <MarqueeText :sync="playerMarqueeSync">
                 {{ store.activePlayer.current_media.artist || " " }}
@@ -211,7 +211,7 @@
               "
               class="caption"
             >
-              {{ $t("queue_empty") }}
+              {{ $t("nothing_playing") }}
             </v-card-subtitle>
           </div>
         </div>
@@ -221,6 +221,7 @@
           v-if="showRightColumn && store.activePlayerQueue"
           class="main-queue-items"
         >
+          <QueueContextBar v-if="!showLyrics" :containers="playingFrom" />
           <!-- Lyrics view -->
           <div v-if="showLyrics" class="lyrics-wrapper">
             <LyricsViewer
@@ -265,8 +266,13 @@
                 class="queue-virt-row"
                 :style="{ transform: `translateY(${row.vItem.start}px)` }"
               >
-                <!-- section divider (Now playing / Up next) -->
+                <!-- section divider (Now playing / Up next / Next: Autoplay) -->
                 <div v-if="row.divider" class="queue-divider">
+                  <InfinityIcon
+                    v-if="row.divider === 'autoplay_next'"
+                    class="-mr-1 size-3.5 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
                   <span class="queue-divider__label">{{
                     $t(row.divider)
                   }}</span>
@@ -278,12 +284,11 @@
                   </span>
                   <span class="queue-divider__line"></span>
                 </div>
-                <!-- queue mode banner (radio mix / autoplay state) under Up next -->
-                <QueueModeBanner v-if="row.divider === 'up_next'" />
                 <!-- only the item slides aside during a drag, so the divider
-                     and banner above it stay where they are -->
+                     above it stays where it is -->
                 <div
                   class="queue-virt-item"
+                  :class="{ 'opacity-80': row.autoplay }"
                   :style="{
                     transform: `translateY(${rowOffset(row.index)}px)`,
                   }"
@@ -349,6 +354,10 @@
                 />
               </div>
             </div>
+            <QueueAutoplayFooter
+              v-if="totalItems"
+              :has-autoplay-items="hasAutoplayItems"
+            />
           </div>
         </div>
 
@@ -546,7 +555,10 @@ import { playbackSpeedSupported } from "@/helpers/elapsed";
 import { expertModeSetting } from "@/helpers/expert_mode";
 import { MarqueeTextSync } from "@/helpers/marquee_text_sync";
 import { queueItemMusicVideo } from "@/helpers/music_video";
-import { openCurrentTrackDetails } from "@/helpers/now_playing";
+import {
+  openCurrentArtistDetails,
+  openCurrentTrackDetails,
+} from "@/helpers/now_playing";
 import { openExternalItem } from "@/helpers/open_external_item";
 import { getPlayerMenuItems } from "@/helpers/player_menu_items";
 import {
@@ -568,8 +580,9 @@ import NowPlayingSourceBadge from "@/layouts/default/PlayerOSD/NowPlayingSourceB
 import PlayerFullscreenHeaderControls from "@/layouts/default/PlayerOSD/PlayerFullscreenHeaderControls.vue";
 import PlayerVolume from "@/layouts/default/PlayerOSD/PlayerVolume.vue";
 import QueueChapterList from "@/layouts/default/PlayerOSD/QueueChapterList.vue";
+import QueueAutoplayFooter from "@/layouts/default/PlayerOSD/QueueAutoplayFooter.vue";
+import QueueContextBar from "@/layouts/default/PlayerOSD/QueueContextBar.vue";
 import QueueListItem from "@/layouts/default/PlayerOSD/QueueListItem.vue";
-import QueueModeBanner from "@/layouts/default/PlayerOSD/QueueModeBanner.vue";
 import { useFullscreenQueue } from "@/layouts/default/PlayerOSD/useFullscreenQueue";
 import { useNowPlayingSource } from "@/composables/nowPlayingSource";
 import { useNowPlayingArtwork } from "@/composables/nowPlayingArtwork";
@@ -604,7 +617,14 @@ import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 import vuetify from "@/plugins/vuetify";
-import { ChevronDownIcon, EllipsisVerticalIcon } from "@lucide/vue";
+import {
+  AudioWaveform,
+  BookOpen,
+  ChevronDownIcon,
+  EllipsisVerticalIcon,
+  Gauge,
+  InfinityIcon,
+} from "@lucide/vue";
 import Color from "color";
 import { toast } from "vue-sonner";
 import {
@@ -892,6 +912,8 @@ const {
   virtualRows,
   totalItems,
   upNextCount,
+  hasAutoplayItems,
+  playingFrom,
   queueEnded,
   totalSize,
   measureRow,
@@ -1222,89 +1244,6 @@ const onAlbumClick = async function () {
   }
 };
 
-const onArtistClick = async function () {
-  const currentMedia = store.activePlayer?.current_media;
-  if (!currentMedia?.artist) return;
-
-  // Try to get the artist from the full media item (for library items)
-  const mediaItem = store.curQueueItem?.media_item;
-
-  if (mediaItem && "podcast" in mediaItem) {
-    store.showFullscreenPlayer = false;
-    if (isExternalItem(mediaItem.podcast)) {
-      return openExternalItem(mediaItem.podcast);
-    }
-    router.push({
-      name: "podcast",
-      params: {
-        itemId: mediaItem.podcast.item_id,
-        provider: mediaItem.podcast.provider,
-      },
-    });
-  } else if (
-    mediaItem &&
-    "artists" in mediaItem &&
-    mediaItem.artists &&
-    mediaItem.artists.length > 0
-  ) {
-    // Navigate directly to artist detail page
-    store.showFullscreenPlayer = false;
-    if (isExternalItem(mediaItem.artists[0])) {
-      return openExternalItem(mediaItem.artists[0]);
-    }
-    router.push({
-      name: "artist",
-      params: {
-        itemId: mediaItem.artists[0].item_id,
-        provider: mediaItem.artists[0].provider,
-      },
-    });
-  } else {
-    // Radio or non-library item - try to find in library first
-    try {
-      const results = await api.getLibraryArtists(
-        undefined, // favorite
-        currentMedia.artist, // search
-        5, // limit
-        undefined,
-        undefined,
-        undefined,
-        undefined, // genre_ids
-      );
-
-      if (results.length > 0) {
-        // Try to find exact match by name
-        let bestMatch = results[0];
-
-        const exactMatch = results.find(
-          (artist) =>
-            artist.name.toLowerCase() === currentMedia.artist!.toLowerCase(),
-        );
-        if (exactMatch) {
-          bestMatch = exactMatch;
-        }
-
-        // Found in library! Navigate to it
-        store.showFullscreenPlayer = false;
-        router.push({
-          name: "artist",
-          params: {
-            itemId: bestMatch.item_id,
-            provider: bestMatch.provider,
-          },
-        });
-        return;
-      }
-    } catch (error) {
-      console.error("Error searching library for artist:", error);
-    }
-
-    // Not found in library - fall back to the command center
-    store.showFullscreenPlayer = false;
-    openCommandCenter({ query: currentMedia.artist });
-  }
-};
-
 const playbackSpeedDialogOpen = ref(false);
 
 // a route change closes the full screen player from under whatever is on top of
@@ -1386,7 +1325,7 @@ const openQueueMenu = function (evt: Event) {
       action: () => {
         playbackSpeedDialogOpen.value = true;
       },
-      icon: "mdi-speedometer",
+      icon: markRaw(Gauge),
     });
   }
   // The waveform toggle slots in above the visualizer popout entry (which
@@ -1396,7 +1335,7 @@ const openQueueMenu = function (evt: Event) {
     action: () => {
       void setPreference("show_waveform", !showWaveformPref.value);
     },
-    icon: "mdi-waveform",
+    icon: markRaw(AudioWaveform),
     selected: showWaveformPref.value,
     close_on_click: false,
   };
@@ -1408,7 +1347,7 @@ const openQueueMenu = function (evt: Event) {
         !showChapterProgress.value,
       );
     },
-    icon: "mdi-book-open-page-variant-outline",
+    icon: markRaw(BookOpen),
     selected: showChapterProgress.value,
     close_on_click: false,
   };
@@ -1440,6 +1379,9 @@ const openQueueMenu = function (evt: Event) {
   });
 };
 
+// reka-ui sets this on the content of its open menus, popovers and dialogs
+const OPEN_LAYER = "[data-dismissable-layer]";
+
 // Handle Escape key to close fullscreen player (since persistent disables default behavior)
 const onKeydown = (e: KeyboardEvent) => {
   if (
@@ -1448,7 +1390,9 @@ const onKeydown = (e: KeyboardEvent) => {
     !store.dialogActive &&
     !store.showPlayersMenu &&
     // fork: Escape first takes a music video out of the browser's full screen
-    !document.fullscreenElement
+    !document.fullscreenElement &&
+    // an open menu or popover takes the Escape pressed inside it
+    !(e.target instanceof Element && e.target.closest(OPEN_LAYER))
   ) {
     store.showFullscreenPlayer = false;
   }

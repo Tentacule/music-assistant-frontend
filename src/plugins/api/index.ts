@@ -2253,6 +2253,7 @@ export class MusicAssistantApi {
     sort_field?: SortField,
     sort_direction?: SortDirection,
     exclude_item_id?: string,
+    force_refresh?: boolean,
   ): Promise<PodcastEpisode[]> {
     return this.sendCommand("music/podcasts/podcast_episodes", {
       item_id,
@@ -2264,6 +2265,7 @@ export class MusicAssistantApi {
       sort_field,
       sort_direction,
       exclude_item_id,
+      force_refresh,
     });
   }
 
