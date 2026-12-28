@@ -319,10 +319,10 @@ function itemDuration(item: RowItem): number | undefined {
   top: 0;
   inset-inline: 8px;
   height: 1px;
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
 }
 .media-rows__row:hover {
-  background: rgba(var(--v-theme-on-surface), 0.05);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 .media-rows__art {
   width: 40px;
@@ -348,15 +348,15 @@ function itemDuration(item: RowItem): number | undefined {
   text-overflow: ellipsis;
 }
 .media-rows__row--playing .media-rows__name {
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
 }
 .media-rows__version {
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
 }
 .media-rows__subtitle {
   display: block;
   font-size: 13px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -372,7 +372,7 @@ function itemDuration(item: RowItem): number | undefined {
   height: 22px;
   padding: 0 8px;
   border-radius: 999px;
-  background: rgba(var(--v-theme-on-surface), 0.12);
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -382,7 +382,7 @@ function itemDuration(item: RowItem): number | undefined {
   flex: none;
   text-align: right;
   font-size: 13px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
   font-variant-numeric: tabular-nums;
 }
 .media-rows__button {
@@ -395,11 +395,11 @@ function itemDuration(item: RowItem): number | undefined {
   border: 0;
   border-radius: 999px;
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
   cursor: pointer;
 }
 .media-rows__button:hover {
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
 }
 .media-rows__skeleton-text {
   height: 16px;

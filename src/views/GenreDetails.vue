@@ -74,6 +74,7 @@
           :show-count="false"
           :allow-collapse="true"
           :show-favorites-only-filter="true"
+          :show-album-artists-only-filter="rowId === 'artists'"
           :show-track-number="rowId !== 'tracks'"
           :show-collapse-collections="rowId === 'albums'"
           :show-series-filter="rowId === 'albums'"
@@ -137,7 +138,7 @@ import {
   updateUserPreferences,
   useUserPreferences,
 } from "@/composables/userPreferences";
-import { folderIdToRoute, genreMediaTypeIconMap } from "@/helpers/genre";
+import { folderIdToRoute } from "@/helpers/genre";
 import { applyGenreView, GENRE_VIEW_PREFERENCE } from "@/helpers/genre_view";
 import { LEGACY_COMPACT_VIEW_MODE } from "@/helpers/grid_size";
 import { panelViewItemResponsive } from "@/helpers/utils";
@@ -147,7 +148,6 @@ import {
   Genre,
   ListingType,
   MediaItemTypeOrItemMapping,
-  MediaType,
   Scope,
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
@@ -158,7 +158,7 @@ import {
   List,
   SquareArrowRightEnter,
 } from "@lucide/vue";
-import { computed, ref, watch, type Component } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
@@ -175,7 +175,6 @@ const overviewRows = ref<
   Array<{
     title: string;
     items: MediaItemTypeOrItemMapping[];
-    icon?: string | Component;
     action?: () => void;
   }>
 >([]);
@@ -304,7 +303,6 @@ const loadOverviewRows = async () => {
         return {
           title: folder.name || "",
           items: folder.items || [],
-          icon: genreMediaTypeIconMap[folder.media_type],
           action: () => {
             if (!itemDetails.value) return;
             const routeName = folderIdToRoute[folder.item_id];
@@ -333,7 +331,6 @@ const loadOverviewRows = async () => {
         {
           title: t("tracks"),
           items: tracks,
-          icon: genreMediaTypeIconMap[MediaType.TRACK],
         },
       ];
     } catch (error) {
@@ -356,7 +353,7 @@ const loadGenreArtists = async (params: LoadDataParams) => {
     params.offset,
     params.sortField,
     params.sortDirection,
-    undefined,
+    params.albumArtistsFilter,
     params.provider?.length ? params.provider : undefined,
     genreId(),
     undefined,
